@@ -489,6 +489,7 @@ table.mini tr[data-i]{cursor:pointer} table.mini tr[data-i]:hover{background:var
       <div class="card"><div class="sec-h"><h2>Économies par département</h2><p>Réduction nette, en millions</p></div><div class="hbars" id="savDept"></div></div>
       <div class="card"><div class="sec-h"><h2>Principales mesures d'économie du budget 2026</h2><p>Hors « pérennisation des mesures LAFin ». Mesures détaillées dans la brochure 2026 uniquement</p></div><ul class="plain" id="savList"></ul></div>
     </div>
+    <div class="sec" id="sav27" hidden><div class="card"><div class="sec-h"><h2>Mesures d'économie 2027 proposées</h2><p id="sav27Cap"></p></div><ul class="plain" id="sav27List"></ul><p class="note">Ces mesures figurent dans la liste des amendements du Conseil d'État, pas dans la brochure du projet de budget 2027, qui ne détaille pas de mesures d'économie. Elles doivent encore être votées par le Grand Conseil. Détail dans l'onglet « Amendements 2027 ».</p></div></div>
     <div class="sec"><div class="sec-h"><h2>Suivi des objets d'investissement</h2><p>Chaque objet d'un budget à l'autre</p></div>
       <div class="kpis" id="ivKpi"></div>
       <div class="controls sec"><div class="seg" id="ivF"><button data-v="long" aria-pressed="true">Inscrits 5 budgets ou plus</button><button data-v="old" aria-pressed="false">Décret de 8 ans ou plus</button><button data-v="new" aria-pressed="false">Nouveaux</button><button data-v="all" aria-pressed="false">Tous</button></div></div>
@@ -1330,7 +1331,7 @@ function renderSvc(code){
   $("#svAll").onclick=()=>{svcF=code;$("#q").value="";$("#fDept").value="";$("#fType").value="";$("#fNat").value="";$("#fSav").checked=false;shown=100;openTab("t-se")}}
 
 // ---------- Eco ----------
-function drawEco(){drawInvTrack();
+function drawEco(){drawInvTrack();drawSav27();
   const yr=cur[0]==="B"&&D.inv[yearOf(cur)]?yearOf(cur):Y4(BYRS[BYRS.length-1]);const inv=D.inv[yr]||[];
   $("#ecLede").textContent=`Budget d'investissement ${yr}${PROJ["B"+(yr%100)]?" (projet)":""} : ${inv.length} objets pour ${short(inv.reduce((a,x)=>a+x[6],0))} nets. Les mesures d'économie ne sont détaillées que dans la brochure ${D.savYears.join(', ')}.`;
   $("#invCap").textContent=`Budget ${yr}, en millions`;$("#invCap2").textContent=`Budget ${yr}, dépenses nettes`;
@@ -1404,6 +1405,11 @@ const amSvcName=a=>SVC[a.service]?SVC[a.service].name:a.service_publie;
 const amFr=d=>new Date(d+"T12:00:00").toLocaleDateString("fr-CH",{day:"numeric",month:"long",year:"numeric"});
 function amRow(a,first){const l=amLine(a);const chip=a.rattachement==="ligne du projet 2027"?"":`<span class="chip am">${a.rattachement.startsWith("transversale")?"transversale":"non rattachée"}</span>`;
   return `<tr${l?` data-i="${l.i}"`:""}${first?' class="grp"':""}><td>${first?a.amendement:""}</td><td>${esc(amSvcName(a))}<div class="code">${esc(a.departement)} · ${a.service} · ${a.rubrique}</div></td><td class="desc">${esc(a.description)}${chip}</td><td class="r"><span class="pill ${a.effet_sur_resultat<0?"up":""}">${a.effet_sur_resultat>0?"+":""}${grp(a.effet_sur_resultat)}</span></td><td class="r">${a.budget_2027_projet===""?"–":grp(a.budget_2027_projet)}</td><td class="r">${a.budget_2027_amende===""?"–":"<b>"+grp(a.budget_2027_amende)+"</b>"}</td></tr>`}
+function drawSav27(){const el=$("#sav27");if(!el||!AM.length)return;
+  const mm={};AM.filter(a=>a.categorie==="mesure départementale"||a.categorie==="mesure transversale").forEach(a=>{const k=a.description.replace(/^Mesure transversale\s*:\s*/i,"");const o=mm[k]||(mm[k]={v:0,n:0,t:a.categorie==="mesure transversale"});o.v+=a.mesure;o.n++});
+  const tot=Object.values(mm).reduce((t,o)=>t+o.v,0);el.hidden=false;
+  $("#sav27Cap").textContent=short(tot)+" au total, amendements du "+amFr(D.amend.date);
+  $("#sav27List").innerHTML=Object.entries(mm).sort((a,b)=>b[1].v-a[1].v).slice(0,14).map(([m,o])=>`<li><span>${esc(m)}<span class="code" style="display:block">${o.t?"mesure transversale":"mesure départementale"}${o.n>1?" · "+o.n+" lignes":""}</span></span><b class="num">${short(o.v)}</b></li>`).join("")}
 function drawAm(){if(!AM.length)return;const M=D.amend;
   const sum=f=>AM.filter(f).reduce((t,a)=>t+a.effet_sur_resultat,0);
   const perte=-sum(a=>a.categorie==="effet de l'initiative");
