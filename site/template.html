@@ -489,7 +489,7 @@ table.mini tr[data-i]{cursor:pointer} table.mini tr[data-i]:hover{background:var
       <div class="card"><div class="sec-h"><h2>Économies par département</h2><p>Réduction nette, en millions</p></div><div class="hbars" id="savDept"></div></div>
       <div class="card"><div class="sec-h"><h2>Principales mesures d'économie du budget 2026</h2><p>Hors « pérennisation des mesures LAFin ». Mesures détaillées dans la brochure 2026 uniquement</p></div><ul class="plain" id="savList"></ul></div>
     </div>
-    <div class="sec" id="sav27" hidden><div class="card"><div class="sec-h"><h2>Mesures d'économie 2027 proposées</h2><p id="sav27Cap"></p></div><ul class="plain" id="sav27List"></ul><p class="note">Ces mesures figurent dans la liste des amendements du Conseil d'État, pas dans la brochure du projet de budget 2027, qui ne détaille pas de mesures d'économie. Elles doivent encore être votées par le Grand Conseil. Détail dans l'onglet « Amendements 2027 ».</p></div></div>
+    <div class="sec" id="sav27" hidden><div class="card"><div class="sec-h"><h2>Mesures d'économie 2027 proposées</h2><p id="sav27Cap"></p></div><ul class="plain" id="sav27List"></ul><div class="sec-h" style="margin-top:16px"><h3>Par département</h3><p id="sav27DCap"></p></div><div class="hbars" id="sav27Dept"></div><p class="note">Ces mesures figurent dans la liste des amendements du Conseil d'État, pas dans la brochure du projet de budget 2027, qui ne détaille pas de mesures d'économie. Elles doivent encore être votées par le Grand Conseil. Détail dans l'onglet « Amendements 2027 ».</p></div></div>
     <div class="sec"><div class="sec-h"><h2>Suivi des objets d'investissement</h2><p>Chaque objet d'un budget à l'autre</p></div>
       <div class="kpis" id="ivKpi"></div>
       <div class="controls sec"><div class="seg" id="ivF"><button data-v="long" aria-pressed="true">Inscrits 5 budgets ou plus</button><button data-v="old" aria-pressed="false">Décret de 8 ans ou plus</button><button data-v="new" aria-pressed="false">Nouveaux</button><button data-v="all" aria-pressed="false">Tous</button></div></div>
@@ -1339,7 +1339,7 @@ function drawEco(){drawInvTrack();drawSav27();
     const tt=arr.reduce((s,a)=>s+a[1],0);return arr.map(([d,v])=>`<div class="hbar tipm" data-tip="${esc(tipRows(d.name,[["Montant",chf(v)],["Part",tt?dec(v/tt*100,1)+" %":"–"]]))}"><span>${esc(d.code)} <span style="color:var(--muted)">· ${esc(d.name.split(",")[0])}</span></span><div class="t"><i style="width:${Math.max(0,v)/mx*100}%;background:${dcol(d.id)}"></i></div><span class="v">${dec(v/1e6,1)}</span></div>`).join("")};
   const id={};inv.forEach(x=>{const s=SVC[x[0]];if(s)id[s.dept]=(id[s.dept]||0)+x[6]});$("#invDept").innerHTML=bars(id);
   $("#invList").innerHTML=[...inv].sort((a,b)=>b[6]-a[6]).slice(0,14).map(x=>`<li><span>${esc(x[2])}<span class="code" style="display:block">${esc(SVC[x[0]]?SVC[x[0]].name:x[0])} · ${x[1]}</span></span><span>${short(x[6])}</span></li>`).join("");
-  const sd={};Object.entries(D.sav).forEach(([k,v])=>{const d=SVC[k.split("|")[0]].dept;sd[d]=(sd[d]||0)+v});$("#savDept").innerHTML=bars(sd);
+  const sd={};Object.entries(D.sav).forEach(([k,v])=>{const d=SVC[k.split("|")[0]].dept;sd[d]=(sd[d]||0)+v});$("#savDept").innerHTML=bars(sd);drawSav27D(bars);
   const mm={};Object.entries(D.meas).forEach(([svc,arr])=>arr.forEach(([m,v])=>{if(/LAFin/.test(m))return;mm[m]=mm[m]||{v:0,s:new Set()};mm[m].v+=v;mm[m].s.add(svc)}));
   $("#savList").innerHTML=Object.entries(mm).sort((a,b)=>b[1].v-a[1].v).slice(0,14).map(([m,o])=>`<li><span>${esc(m)}<span class="code" style="display:block">${[...o.s].map(c=>esc(SVC[c].name)).join(" · ")}</span></span><span>${short(o.v)}</span></li>`).join("")}
 
@@ -1410,6 +1410,12 @@ function drawSav27(){const el=$("#sav27");if(!el||!AM.length)return;
   const tot=Object.values(mm).reduce((t,o)=>t+o.v,0);el.hidden=false;
   $("#sav27Cap").textContent=short(tot)+" au total, amendements du "+amFr(D.amend.date);
   $("#sav27List").innerHTML=Object.entries(mm).sort((a,b)=>b[1].v-a[1].v).slice(0,14).map(([m,o])=>`<li><span>${esc(m)}<span class="code" style="display:block">${o.t?"mesure transversale":"mesure départementale"}${o.n>1?" · "+o.n+" lignes":""}</span></span><b class="num">${short(o.v)}</b></li>`).join("")}
+function drawSav27D(bars){const el=$("#sav27");if(!el||!AM.length)return;
+  const dp={},dt={};AM.filter(a=>a.categorie==="mesure départementale"||a.categorie==="mesure transversale").forEach(a=>{const d=DEPTS.find(x=>x.code===a.departement);const id=d?d.id:a.departement;dp[id]=(dp[id]||0)+a.mesure;if(a.categorie==="mesure transversale")dt[id]=(dt[id]||0)+a.mesure});
+  $("#sav27Dept").innerHTML=bars(dp);
+  const tr=Object.entries(dt).map(([id,v])=>`${short(v)} au ${(DEPT[id]||{code:id}).code}`).join(", ");
+  $("#sav27DCap").textContent="Département dont dépend le service concerné"+(tr?" · mesures transversales incluses : "+tr+" (surtout la Chancellerie, service transversal de l'État)":"");
+}
 function drawAm(){if(!AM.length)return;const M=D.amend;
   const sum=f=>AM.filter(f).reduce((t,a)=>t+a.effet_sur_resultat,0);
   const perte=-sum(a=>a.categorie==="effet de l'initiative");
